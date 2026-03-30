@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ফুয়েল কার্ড ম্যানেজমেন্ট সিস্টেম</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dexie/3.2.4/dexie.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;600;700&display=swap');
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .card-preview {
+            width: 8.5in;
+            height: 6in;
+            background: white;
+            border: 2px solid #000; 
+            border-radius: 10px;
+            padding: 25px;
+            position: relative;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin: 20px auto;
+            overflow: hidden;
+            color: #000;
+            display: flex;
+            flex-direction: column;
+        }
+        .card-preview h2 {
+            color: #000 !important;
+            font-size: 1.6rem;
+            line-height: 1.2;
+        }
+        .blank-line {
+            border-bottom: 2px dotted #000;
+            display: inline-block;
+            min-width: 140px;
+            height: 18px;
+            margin-bottom: -3px;
+        }
+        table, th, td {
+            border: 1.5px solid #000 !important;
+            color: #000 !important;
+            font-size: 12px;
+        }
+        th {
+            padding: 4px;
+            background-color: #f3f4f6 !important;
+            font-weight: bold;
+        }
+        td {
+            padding: 4px;
+            text-align: center;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #printSection, #printSection * { visibility: visible; }
+            #printSection {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+            .card-preview {
+                page-break-after: always;
+                margin: 0 auto !important;
+                box-shadow: none !important;
+                border: 2px solid #000 !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 no-print">
+        <!-- Input Form Section -->
+        <div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-black">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="bg-black p-2 rounded-lg text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800">ফুয়েল কার্ড জেনারেটর</h2>
+            </div>
+
+            <form id="cardForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700">এনআইডি (NID) নম্বর <span class="text-red-500">*</span></label>
+                    <input type="text" id="nidNumber" required class="w-full mt-1 p-3 border-2 border-gray-300 rounded-md focus:ring-2 focus:ring-black outline-none" placeholder="এনআইডি দিন">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700">গ্রাহকের নাম (ঐচ্ছিক)</label>
+                    <input type="text" id="fullName" class="w-full mt-1 p-3 border-2 border-gray-300 rounded-md focus:ring-2 focus:ring-black outline-none" placeholder="নাম লিখুন">
+                </div>
+                
+                <button type="submit" class="w-full bg-black hover:bg-gray-800 text-white font-bold py-3 rounded-lg shadow-md transition">
+                    জেনারেট ও সেভ করুন
+                </button>
+            </form>
+
+            <hr class="my-6">
+
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <h3 class="font-bold text-gray-700 mb-3">এনআইডি দিয়ে খুঁজুন</h3>
+                <div class="flex gap-2">
+                    <input type="text" id="searchNid" class="flex-1 p-2 border-2 border-gray-300 rounded-md outline-none" placeholder="এনআইডি লিখুন">
+                    <button id="searchBtn" class="bg-blue-600 text-white px-4 py-2 rounded-md font-bold">খুঁজুন</button>
+                </div>
+                <div id="searchResult" class="mt-4 hidden">
+                    <div class="p-3 bg-white border border-black rounded flex justify-between items-center">
+                        <div>
+                            <p id="resName" class="font-bold text-sm"></p>
+                            <p id="resNid" class="text-xs text-gray-500"></p>
+                        </div>
+                        <button id="downloadSingleBtn" class="bg-black text-white text-xs px-3 py-2 rounded font-bold">প্রিন্ট</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Management Section -->
+        <div class="space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-black">
+                <h3 class="text-lg font-bold mb-4 text-gray-800">ম্যানেজমেন্ট</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="exportExcelBtn" class="bg-green-700 text-white py-2 px-4 rounded-lg text-sm font-bold">📊 এক্সেল</button>
+                    <button id="printAllBtn" class="bg-purple-700 text-white py-2 px-4 rounded-lg text-sm font-bold">🖨️ সব কার্ড প্রিন্ট</button>
+                </div>
+                <div class="mt-4 flex flex-col gap-3 border-t pt-4">
+                    <div class="flex justify-between items-center">
+                        <p id="stats" class="text-sm font-bold text-black">মোট কার্ড: ০</p>
+                        <button id="deleteByIdBtn" class="bg-orange-600 text-white text-xs px-3 py-2 rounded font-bold">❌ এনআইডি মুছুন</button>
+                    </div>
+                    <button id="deleteAllBtn" class="w-full bg-red-600 hover:bg-red-700 text-white text-xs py-2 rounded font-bold transition">
+                        ⚠️ সব ডাটা ডিলেট করুন (ক্যাপচা সহ)
+                    </button>
+                </div>
+            </div>
+
+            <div id="previewArea" class="space-y-4 max-h-[600px] overflow-y-auto p-2 border-2 border-dashed border-gray-400 rounded-xl bg-gray-50">
+                <p id="emptyMsg" class="text-center text-gray-400 py-10">এখনো কোনো কার্ড তৈরি করা হয়নি</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="printSection" class="hidden"></div>
+
+    <script>
+        const db = new Dexie("ProFuelCardDB");
+        db.version(1).stores({ customers: "nidNumber, fullName, timestamp" });
+
+        const form = document.getElementById('cardForm');
+        const previewArea = document.getElementById('previewArea');
+        const printSection = document.getElementById('printSection');
+        const stats = document.getElementById('stats');
+        const deleteByIdBtn = document.getElementById('deleteByIdBtn');
+        const deleteAllBtn = document.getElementById('deleteAllBtn');
+        const exportExcelBtn = document.getElementById('exportExcelBtn');
+        const printAllBtn = document.getElementById('printAllBtn');
+        const searchBtn = document.getElementById('searchBtn');
+        const searchNidInput = document.getElementById('searchNid');
+        const searchResult = document.getElementById('searchResult');
+        const downloadSingleBtn = document.getElementById('downloadSingleBtn');
+
+        let searchData = null;
+
+        function getCardHTML(c) {
+            const tableRows = [];
+            for(let i = 1; i <= 8; i++) {
+                tableRows.push(`
+                    <tr>
+                        <td>${i}</td><td></td><td></td><td></td>
+                        <td>${i + 8}</td><td></td><td></td><td></td>
+                    </tr>
+                `);
+            }
+
+            return `
+                <div class="card-preview">
+                    <div class="text-center border-b-4 border-black pb-2 mb-3">
+                        <h2 class="font-bold text-black uppercase">জেলা প্রশাসক কর্তৃক অনুমোদিত ফুয়েল কার্ড</h2>
+                        <p class="text-xs text-black uppercase tracking-widest font-bold">Fuel Consumption Card</p>
+                    </div>
+                    
+                    <div class="flex gap-6 mb-4">
+                        <div class="w-28 h-32 border-2 border-black flex items-center justify-center text-center p-2 rounded bg-gray-50">
+                            <span class="text-[10px] text-black font-bold uppercase">ছবি আঠা দিয়ে লাগান</span>
+                        </div>
+                        <div class="flex-1 text-[14px] space-y-3 text-black">
+                            <div class="grid grid-cols-2 gap-2">
+                                <p><strong>নাম:</strong> ${c.fullName || '<span class="blank-line w-[140px]"></span>'}</p>
+                                <p><strong>NID:</strong> ${c.nidNumber}</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <p><strong>মোবাইল:</strong> <span class="blank-line w-[140px]"></span></p>
+                                <p><strong>গাড়ির রেজিষ্ট্রেশন নং:</strong> <span class="blank-line w-[120px]"></span></p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <p><strong>ড্রাইভিং লাইসেন্স নং:</strong> <span class="blank-line w-[120px]"></span></p>
+                                <p><strong>বরাদ্দ:</strong> <span class="blank-line w-[60px]"></span> লিটার</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex-grow">
+                        <table class="w-full border-collapse border border-black">
+                            <thead>
+                                <tr class="bg-gray-200">
+                                    <th class="w-[5%]">ক্র.</th><th class="w-[15%]">তারিখ</th><th class="w-[10%]">পরিমাণ</th><th class="w-[20%]">স্বাক্ষর</th>
+                                    <th class="w-[5%]">ক্র.</th><th class="w-[15%]">তারিখ</th><th class="w-[10%]">পরিমাণ</th><th class="w-[20%]">স্বাক্ষর</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${tableRows.join('')}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-4 flex justify-between items-end border-t-2 border-black pt-4">
+                        <div class="text-[10px] text-black italic font-bold max-w-[55%] leading-relaxed">
+                            * এই কার্ডটি শুধুমাত্র নির্ধারিত যানবাহনের জন্য প্রযোজ্য। কার্ডটি হারিয়ে গেলে অবিলম্বে কর্তৃপক্ষকে জানান। ব্যবহারের সময় কার্ডটি অবশ্যই সাথে রাখুন।
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <div class="w-48 border-t-2 border-black mb-1"></div>
+                            <p class="text-[13px] font-bold text-black uppercase">কর্তৃপক্ষের স্বাক্ষর ও সিল</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function renderAllCards() {
+            const customers = await db.customers.toArray();
+            stats.innerText = `মোট কার্ড: ${customers.length}`;
+            if (customers.length === 0) {
+                previewArea.innerHTML = '<p class="text-center text-gray-400 py-10">এখনো কোনো কার্ড তৈরি করা হয়নি</p>';
+                return;
+            }
+            previewArea.innerHTML = customers.map(c => getCardHTML(c)).join('');
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nid = document.getElementById('nidNumber').value.trim();
+            const name = document.getElementById('fullName').value.trim();
+            if (await db.customers.get(nid)) return alert("ত্রুটি: এই এনআইডি নম্বরটি আগে ব্যবহার হয়েছে!");
+            await db.customers.add({ nidNumber: nid, fullName: name, timestamp: new Date().toISOString() });
+            form.reset();
+            renderAllCards();
+        });
+
+        searchBtn.addEventListener('click', async () => {
+            const q = searchNidInput.value.trim();
+            const res = await db.customers.get(q);
+            if(res) {
+                searchData = res;
+                document.getElementById('resName').innerText = res.fullName || "নামহীন";
+                document.getElementById('resNid').innerText = "NID: " + res.nidNumber;
+                searchResult.classList.remove('hidden');
+            } else {
+                alert("তথ্য পাওয়া যায়নি।");
+                searchResult.classList.add('hidden');
+            }
+        });
+
+        downloadSingleBtn.addEventListener('click', () => {
+            if(!searchData) return;
+            printSection.innerHTML = getCardHTML(searchData);
+            printSection.classList.remove('hidden');
+            window.print();
+            printSection.classList.add('hidden');
+            printSection.innerHTML = "";
+        });
+
+        printAllBtn.addEventListener('click', async () => {
+            const customers = await db.customers.toArray();
+            if (customers.length === 0) return alert("প্রিন্ট করার জন্য কোনো কার্ড নেই!");
+            
+            printSection.innerHTML = customers.map(c => getCardHTML(c)).join('');
+            printSection.classList.remove('hidden');
+            window.print();
+            printSection.classList.add('hidden');
+            printSection.innerHTML = "";
+        });
+
+        exportExcelBtn.addEventListener('click', async () => {
+            const data = await db.customers.toArray();
+            if (data.length === 0) return alert("কোনো ডাটা নেই।");
+            const ws = XLSX.utils.json_to_sheet(data.map(i => ({ "এনআইডি": i.nidNumber, "নাম": i.fullName || "N/A", "সময়": new Date(i.timestamp).toLocaleString() })));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Records");
+            XLSX.writeFile(wb, "Fuel_Database.xlsx");
+        });
+
+        deleteByIdBtn.addEventListener('click', async () => {
+            const id = prompt("মুছতে ইচ্ছুক এনআইডি নম্বরটি দিন:");
+            if (!id) return;
+            if (await db.customers.get(id)) {
+                if (confirm("আপনি কি নিশ্চিত?")) {
+                    await db.customers.delete(id);
+                    renderAllCards();
+                    searchResult.classList.add('hidden');
+                }
+            } else alert("এনআইডি পাওয়া যায়নি।");
+        });
+
+        deleteAllBtn.addEventListener('click', async () => {
+            const total = await db.customers.count();
+            if (total === 0) return alert("মুছার মতো কোনো ডাটা নেই!");
+
+            const captchaCode = Math.floor(1000 + Math.random() * 9000).toString();
+            const userInput = prompt(`সতর্কবার্তা: আপনি কি নিশ্চিতভাবে সব ডাটা মুছতে চান? \nসব ডাটা মুছতে নিচের ক্যাপচা কোডটি লিখুন: ${captchaCode}`);
+            
+            if (userInput === null) return;
+
+            if (userInput === captchaCode) {
+                if (confirm(`আপনি ${total}টি ডাটা মুছতে যাচ্ছেন। এটি আর ফিরিয়ে আনা যাবে না। আপনি কি নিশ্চিত?`)) {
+                    await db.customers.clear();
+                    alert("সমস্ত ডাটা সফলভাবে মুছে ফেলা হয়েছে।");
+                    renderAllCards();
+                    searchResult.classList.add('hidden');
+                }
+            } else {
+                alert("ভুল ক্যাপচা কোড! ডাটা ডিলিট করা হয়নি।");
+            }
+        });
+
+        renderAllCards();
+    </script>
+</body>
+</html>
