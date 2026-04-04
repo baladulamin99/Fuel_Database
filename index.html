@@ -3,333 +3,363 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ফুয়েল কার্ড ম্যানেজমেন্ট সিস্টেম</title>
+    <title>ফটোকার্ড জেনারেটর</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/dexie/3.2.4/dexie.min.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;600;700&display=swap');
         body {
-            font-family: 'Hind Siliguri', sans-serif;
-            background-color: #f0f2f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
         }
-        .card-preview {
-            width: 8.5in;
-            height: 6in;
-            background: white;
-            border: 2px solid #000; 
-            border-radius: 10px;
-            padding: 25px;
+        .canvas-container {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background-color: #e5e7eb;
+            background-image: linear-gradient(45deg, #d1d5db 25%, transparent 25%, transparent 75%, #d1d5db 75%, #d1d5db), 
+                              linear-gradient(45deg, #d1d5db 25%, transparent 25%, transparent 75%, #d1d5db 75%, #d1d5db);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
             position: relative;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            margin: 20px auto;
+            border-radius: 0.5rem;
             overflow: hidden;
-            color: #000;
-            display: flex;
-            flex-direction: column;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+            cursor: crosshair;
         }
-        .card-preview h2 {
-            color: #000 !important;
-            font-size: 1.6rem;
-            line-height: 1.2;
+        canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
         }
-        .blank-line {
-            border-bottom: 2px dotted #000;
-            display: inline-block;
-            min-width: 140px;
-            height: 18px;
-            margin-bottom: -3px;
+        .custom-file-upload {
+            border: 2px dashed #9ca3af;
+            transition: all 0.3s ease;
         }
-        table, th, td {
-            border: 1.5px solid #000 !important;
-            color: #000 !important;
-            font-size: 12px;
-        }
-        th {
-            padding: 4px;
-            background-color: #f3f4f6 !important;
-            font-weight: bold;
-        }
-        td {
-            padding: 4px;
-            text-align: center;
-        }
-        @media print {
-            body * { visibility: hidden; }
-            #printSection, #printSection * { visibility: visible; }
-            #printSection {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-            }
-            .card-preview {
-                page-break-after: always;
-                margin: 0 auto !important;
-                box-shadow: none !important;
-                border: 2px solid #000 !important;
-            }
-            .no-print { display: none !important; }
+        .custom-file-upload:hover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
         }
     </style>
 </head>
-<body class="p-4 md:p-8">
+<body class="text-gray-800 antialiased min-h-screen flex flex-col items-center py-10 px-4">
 
-    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 no-print">
-        <!-- Input Form Section -->
-        <div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-black">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="bg-black p-2 rounded-lg text-white">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-800">ফুয়েল কার্ড জেনারেটর</h2>
+    <div class="max-w-6xl w-full bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row">
+        
+        <!-- Left Side: Controls -->
+        <div class="w-full md:w-1/3 bg-gray-50 p-6 border-r border-gray-200 flex flex-col gap-6 overflow-y-auto max-h-[90vh]">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 mb-1"><i class="fa-solid fa-image text-blue-500 mr-2"></i>ফটোকার্ড জেনারেটর</h1>
+                <p class="text-sm text-gray-500">ছবি সাজান এবং ড্র্যাগ করে পজিশন ঠিক করুন</p>
             </div>
 
-            <form id="cardForm" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-bold text-gray-700">এনআইডি (NID) নম্বর <span class="text-red-500">*</span></label>
-                    <input type="text" id="nidNumber" required class="w-full mt-1 p-3 border-2 border-gray-300 rounded-md focus:ring-2 focus:ring-black outline-none" placeholder="এনআইডি দিন">
+            <!-- Mode Selection -->
+            <div>
+                <div class="flex bg-gray-200 rounded-lg p-1">
+                    <button id="modeSingleBtn" class="flex-1 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm text-gray-900 transition-colors">সিঙ্গেল ছবি</button>
+                    <button id="modeCollageBtn" class="flex-1 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-900 transition-colors">কোলাজ (একাধিক)</button>
                 </div>
-                <div>
-                    <label class="block text-sm font-bold text-gray-700">গ্রাহকের নাম (ঐচ্ছিক)</label>
-                    <input type="text" id="fullName" class="w-full mt-1 p-3 border-2 border-gray-300 rounded-md focus:ring-2 focus:ring-black outline-none" placeholder="নাম লিখুন">
-                </div>
+            </div>
+
+            <!-- Upload Section -->
+            <div>
+                <label for="imageUpload" class="custom-file-upload flex flex-col items-center justify-center w-full h-32 rounded-lg cursor-pointer bg-white">
+                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-400 mb-2"></i>
+                    <span id="uploadTextTitle" class="text-sm font-medium text-gray-600">ছবি আপলোড করুন</span>
+                    <span id="uploadTextSub" class="text-xs text-gray-400 mt-1">যেকোনো সাইজের (JPG, PNG)</span>
+                    <input type="file" id="imageUpload" accept="image/*" multiple class="hidden">
+                </label>
+            </div>
+
+            <!-- Settings Section -->
+            <div class="flex flex-col gap-4">
                 
-                <button type="submit" class="w-full bg-black hover:bg-gray-800 text-white font-bold py-3 rounded-lg shadow-md transition">
-                    জেনারেট ও সেভ করুন
+                <div id="fitModeContainer">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ফিটিং স্টাইল</label>
+                    <div class="flex bg-gray-200 rounded-lg p-1">
+                        <button id="btnFit" class="flex-1 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm text-gray-900 transition-colors">সম্পূর্ণ ফিট</button>
+                        <button id="btnCover" class="flex-1 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-900 transition-colors">কভার (ভরাট)</button>
+                    </div>
+                </div>
+
+                <div id="collageGapContainer" style="display: none;">
+                    <label class="block text-sm font-medium text-gray-700 mb-1 flex justify-between">
+                        <span>ছবির মাঝে ফাঁকা (Gap)</span>
+                        <span id="gapValue">15px</span>
+                    </label>
+                    <input type="range" id="gapSlider" min="0" max="50" value="15" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ব্যাকগ্রাউন্ড/বর্ডার কালার</label>
+                    <div class="flex items-center gap-2">
+                        <input type="color" id="bgColorPicker" value="#ffffff" class="h-8 w-8 rounded cursor-pointer border-0 p-0">
+                        <span class="text-sm text-gray-600" id="colorHex">#ffffff</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">রেজুলেশন (১৬:৯)</label>
+                    <select id="resolutionSelect" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2 border bg-white">
+                        <option value="1280x720" selected>Standard (1280 x 720)</option>
+                        <option value="1920x1080">Full HD (1920 x 1080)</option>
+                        <option value="2560x1440">2K (2560 x 1440)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1 flex justify-between">
+                        <span>JPG কোয়ালিটি</span>
+                        <span id="qualityValue">90%</span>
+                    </label>
+                    <input type="range" id="qualitySlider" min="10" max="100" value="90" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    <div id="fileSizeInfo" class="mt-1 text-right text-xs font-semibold text-blue-600">আনুমানিক সাইজ: 0 KB</div>
+                </div>
+            </div>
+
+            <div class="mt-auto pt-4 border-t border-gray-200">
+                <button id="downloadBtn" disabled class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-download"></i> ডাউনলোড করুন (JPG)
                 </button>
-            </form>
+                <p class="text-[10px] text-center text-gray-400 mt-2">টিপস: ছবির ওপর মাউস দিয়ে ড্র্যাগ করে পজিশন ঠিক করুন</p>
+            </div>
+        </div>
 
-            <hr class="my-6">
-
-            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                <h3 class="font-bold text-gray-700 mb-3">এনআইডি দিয়ে খুঁজুন</h3>
-                <div class="flex gap-2">
-                    <input type="text" id="searchNid" class="flex-1 p-2 border-2 border-gray-300 rounded-md outline-none" placeholder="এনআইডি লিখুন">
-                    <button id="searchBtn" class="bg-blue-600 text-white px-4 py-2 rounded-md font-bold">খুঁজুন</button>
-                </div>
-                <div id="searchResult" class="mt-4 hidden">
-                    <div class="p-3 bg-white border border-black rounded flex justify-between items-center">
-                        <div>
-                            <p id="resName" class="font-bold text-sm"></p>
-                            <p id="resNid" class="text-xs text-gray-500"></p>
-                        </div>
-                        <button id="downloadSingleBtn" class="bg-black text-white text-xs px-3 py-2 rounded font-bold">প্রিন্ট</button>
-                    </div>
+        <!-- Right Side: Preview -->
+        <div class="w-full md:w-2/3 p-6 flex flex-col items-center justify-center bg-white">
+            <h2 class="text-lg font-semibold text-gray-700 mb-4 self-start">প্রিভিউ</h2>
+            <div class="canvas-container" id="canvasWrapper">
+                <canvas id="previewCanvas"></canvas>
+                <div id="emptyState" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 pointer-events-none">
+                    <i class="fa-regular fa-image text-5xl mb-3 opacity-50"></i>
+                    <p id="emptyStateText" class="text-sm font-medium">প্রিভিউ দেখতে ছবি আপলোড করুন</p>
                 </div>
             </div>
         </div>
 
-        <!-- Management Section -->
-        <div class="space-y-6">
-            <div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-black">
-                <h3 class="text-lg font-bold mb-4 text-gray-800">ম্যানেজমেন্ট</h3>
-                <div class="grid grid-cols-2 gap-3">
-                    <button id="exportExcelBtn" class="bg-green-700 text-white py-2 px-4 rounded-lg text-sm font-bold">📊 এক্সেল</button>
-                    <button id="printAllBtn" class="bg-purple-700 text-white py-2 px-4 rounded-lg text-sm font-bold">🖨️ সব কার্ড প্রিন্ট</button>
-                </div>
-                <div class="mt-4 flex flex-col gap-3 border-t pt-4">
-                    <div class="flex justify-between items-center">
-                        <p id="stats" class="text-sm font-bold text-black">মোট কার্ড: ০</p>
-                        <button id="deleteByIdBtn" class="bg-orange-600 text-white text-xs px-3 py-2 rounded font-bold">❌ এনআইডি মুছুন</button>
-                    </div>
-                    <button id="deleteAllBtn" class="w-full bg-red-600 hover:bg-red-700 text-white text-xs py-2 rounded font-bold transition">
-                        ⚠️ সব ডাটা ডিলেট করুন (ক্যাপচা সহ)
-                    </button>
-                </div>
-            </div>
-
-            <div id="previewArea" class="space-y-4 max-h-[600px] overflow-y-auto p-2 border-2 border-dashed border-gray-400 rounded-xl bg-gray-50">
-                <p id="emptyMsg" class="text-center text-gray-400 py-10">এখনো কোনো কার্ড তৈরি করা হয়নি</p>
-            </div>
-        </div>
     </div>
 
-    <div id="printSection" class="hidden"></div>
-
     <script>
-        const db = new Dexie("ProFuelCardDB");
-        db.version(1).stores({ customers: "nidNumber, fullName, timestamp" });
+        const imageUpload = document.getElementById('imageUpload');
+        const canvas = document.getElementById('previewCanvas');
+        const ctx = canvas.getContext('2d');
+        const emptyState = document.getElementById('emptyState');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const modeSingleBtn = document.getElementById('modeSingleBtn');
+        const modeCollageBtn = document.getElementById('modeCollageBtn');
+        const fitModeContainer = document.getElementById('fitModeContainer');
+        const collageGapContainer = document.getElementById('collageGapContainer');
+        const gapSlider = document.getElementById('gapSlider');
+        const bgColorPicker = document.getElementById('bgColorPicker');
+        const resolutionSelect = document.getElementById('resolutionSelect');
+        const qualitySlider = document.getElementById('qualitySlider');
+        const fileSizeInfo = document.getElementById('fileSizeInfo');
 
-        const form = document.getElementById('cardForm');
-        const previewArea = document.getElementById('previewArea');
-        const printSection = document.getElementById('printSection');
-        const stats = document.getElementById('stats');
-        const deleteByIdBtn = document.getElementById('deleteByIdBtn');
-        const deleteAllBtn = document.getElementById('deleteAllBtn');
-        const exportExcelBtn = document.getElementById('exportExcelBtn');
-        const printAllBtn = document.getElementById('printAllBtn');
-        const searchBtn = document.getElementById('searchBtn');
-        const searchNidInput = document.getElementById('searchNid');
-        const searchResult = document.getElementById('searchResult');
-        const downloadSingleBtn = document.getElementById('downloadSingleBtn');
+        let imageDataObjects = []; // Stores {img, xOffset, yOffset, cellInfo}
+        let appMode = 'single';
+        let fitMode = 'contain';
+        let isDragging = false;
+        let selectedIdx = -1;
+        let startX, startY;
 
-        let searchData = null;
+        canvas.width = 1280;
+        canvas.height = 720;
 
-        function getCardHTML(c) {
-            const tableRows = [];
-            for(let i = 1; i <= 8; i++) {
-                tableRows.push(`
-                    <tr>
-                        <td>${i}</td><td></td><td></td><td></td>
-                        <td>${i + 8}</td><td></td><td></td><td></td>
-                    </tr>
-                `);
-            }
+        function switchMode(newMode) {
+            appMode = newMode;
+            const isSingle = appMode === 'single';
+            
+            modeSingleBtn.className = isSingle ? "flex-1 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm text-gray-900" : "flex-1 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-900";
+            modeCollageBtn.className = !isSingle ? "flex-1 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm text-gray-900" : "flex-1 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-900";
+            
+            fitModeContainer.style.display = isSingle ? 'block' : 'none';
+            collageGapContainer.style.display = !isSingle ? 'block' : 'none';
+            
+            renderCanvas();
+        }
 
-            return `
-                <div class="card-preview">
-                    <div class="text-center border-b-4 border-black pb-2 mb-3">
-                        <h2 class="font-bold text-black uppercase">জেলা প্রশাসক কর্তৃক অনুমোদিত ফুয়েল কার্ড</h2>
-                        <p class="text-xs text-black uppercase tracking-widest font-bold">Fuel Consumption Card</p>
-                    </div>
+        modeSingleBtn.addEventListener('click', () => switchMode('single'));
+        modeCollageBtn.addEventListener('click', () => switchMode('collage'));
+
+        imageUpload.addEventListener('change', async function(e) {
+            const files = Array.from(e.target.files);
+            if (files.length === 0) return;
+
+            if (files.length > 1) switchMode('collage');
+            
+            const loadedImages = await Promise.all(files.map(file => {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const img = new Image();
+                        img.onload = () => resolve(img);
+                        img.src = event.target.result;
+                    }
+                    reader.readAsDataURL(file);
+                });
+            }));
+
+            // Wrap images with offset metadata
+            imageDataObjects = loadedImages.map(img => ({
+                img: img,
+                xOffset: 0, // Manual movement offset
+                yOffset: 0
+            }));
+
+            emptyState.style.display = 'none';
+            downloadBtn.disabled = false;
+            renderCanvas();
+        });
+
+        // Function to update estimated file size
+        function updateSizeEstimate() {
+            if (imageDataObjects.length === 0) return;
+            
+            const quality = parseInt(qualitySlider.value) / 100;
+            // Generate a small segment to estimate or convert the full canvas to dataURL
+            // dataURL is roughly 1.33x the binary size
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            const stringLength = dataUrl.length - 'data:image/jpeg;base64,'.length;
+            const sizeInBytes = Math.floor(stringLength * 0.75);
+            const sizeInKb = (sizeInBytes / 1024).toFixed(1);
+            
+            fileSizeInfo.textContent = `আনুমানিক সাইজ: ${sizeInKb} KB`;
+        }
+
+        function renderCanvas() {
+            if (imageDataObjects.length === 0) return;
+
+            const resParts = resolutionSelect.value.split('x');
+            canvas.width = parseInt(resParts[0]);
+            canvas.height = parseInt(resParts[1]);
+
+            ctx.fillStyle = bgColorPicker.value;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const scaleRes = canvas.width / 1280;
+
+            if (appMode === 'single') {
+                drawImageToCanvas(imageDataObjects[0], 0, 0, canvas.width, canvas.height, fitMode, true);
+            } else {
+                const n = imageDataObjects.length;
+                let cols = n === 1 ? 1 : (n === 2 ? 2 : (n <= 4 ? 2 : 3));
+                let rows = Math.ceil(n / cols);
+
+                const gap = parseInt(gapSlider.value) * scaleRes;
+                const cellWidth = (canvas.width - gap * (cols + 1)) / cols;
+                const cellHeight = (canvas.height - gap * (rows + 1)) / rows;
+
+                imageDataObjects.forEach((obj, i) => {
+                    const col = i % cols;
+                    const row = Math.floor(i / cols);
+                    const cx = gap + col * (cellWidth + gap);
+                    const cy = gap + row * (cellHeight + gap);
+
+                    // Store hit area for dragging
+                    obj.hitArea = { x: cx, y: cy, w: cellWidth, h: cellHeight };
                     
-                    <div class="flex gap-6 mb-4">
-                        <div class="w-28 h-32 border-2 border-black flex items-center justify-center text-center p-2 rounded bg-gray-50">
-                            <span class="text-[10px] text-black font-bold uppercase">ছবি আঠা দিয়ে লাগান</span>
-                        </div>
-                        <div class="flex-1 text-[14px] space-y-3 text-black">
-                            <div class="grid grid-cols-2 gap-2">
-                                <p><strong>নাম:</strong> ${c.fullName || '<span class="blank-line w-[140px]"></span>'}</p>
-                                <p><strong>NID:</strong> ${c.nidNumber}</p>
-                            </div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <p><strong>মোবাইল:</strong> <span class="blank-line w-[140px]"></span></p>
-                                <p><strong>গাড়ির রেজিষ্ট্রেশন নং:</strong> <span class="blank-line w-[120px]"></span></p>
-                            </div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <p><strong>ড্রাইভিং লাইসেন্স নং:</strong> <span class="blank-line w-[120px]"></span></p>
-                                <p><strong>বরাদ্দ:</strong> <span class="blank-line w-[60px]"></span> লিটার</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flex-grow">
-                        <table class="w-full border-collapse border border-black">
-                            <thead>
-                                <tr class="bg-gray-200">
-                                    <th class="w-[5%]">ক্র.</th><th class="w-[15%]">তারিখ</th><th class="w-[10%]">পরিমাণ</th><th class="w-[20%]">স্বাক্ষর</th>
-                                    <th class="w-[5%]">ক্র.</th><th class="w-[15%]">তারিখ</th><th class="w-[10%]">পরিমাণ</th><th class="w-[20%]">স্বাক্ষর</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${tableRows.join('')}
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="mt-4 flex justify-between items-end border-t-2 border-black pt-4">
-                        <div class="text-[10px] text-black italic font-bold max-w-[55%] leading-relaxed">
-                            * এই কার্ডটি শুধুমাত্র নির্ধারিত যানবাহনের জন্য প্রযোজ্য। কার্ডটি হারিয়ে গেলে অবিলম্বে কর্তৃপক্ষকে জানান। ব্যবহারের সময় কার্ডটি অবশ্যই সাথে রাখুন।
-                        </div>
-                        <div class="flex flex-col items-center">
-                            <div class="w-48 border-t-2 border-black mb-1"></div>
-                            <p class="text-[13px] font-bold text-black uppercase">কর্তৃপক্ষের স্বাক্ষর ও সিল</p>
-                        </div>
-                    </div>
-                </div>
-            `;
+                    drawImageToCanvas(obj, cx, cy, cellWidth, cellHeight, 'cover', false);
+                });
+            }
+            // Update size whenever we re-render or change quality
+            updateSizeEstimate();
         }
 
-        async function renderAllCards() {
-            const customers = await db.customers.toArray();
-            stats.innerText = `মোট কার্ড: ${customers.length}`;
-            if (customers.length === 0) {
-                previewArea.innerHTML = '<p class="text-center text-gray-400 py-10">এখনো কোনো কার্ড তৈরি করা হয়নি</p>';
-                return;
+        function drawImageToCanvas(obj, cx, cy, cw, ch, mode, isSingle) {
+            const img = obj.img;
+            let scale;
+            if (mode === 'contain') {
+                scale = Math.min(cw / img.width, ch / img.height);
+            } else {
+                scale = Math.max(cw / img.width, ch / img.height);
             }
-            previewArea.innerHTML = customers.map(c => getCardHTML(c)).join('');
+
+            const dw = img.width * scale;
+            const dh = img.height * scale;
+            
+            // Base center + manual offsets
+            const ox = cx + (cw - dw) / 2 + (obj.xOffset * (canvas.width / 1280));
+            const oy = cy + (ch - dh) / 2 + (obj.yOffset * (canvas.width / 1280));
+
+            ctx.save();
+            if (!isSingle) {
+                ctx.beginPath();
+                ctx.rect(cx, cy, cw, ch);
+                ctx.clip();
+            }
+            ctx.drawImage(img, ox, oy, dw, dh);
+            ctx.restore();
         }
 
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const nid = document.getElementById('nidNumber').value.trim();
-            const name = document.getElementById('fullName').value.trim();
-            if (await db.customers.get(nid)) return alert("ত্রুটি: এই এনআইডি নম্বরটি আগে ব্যবহার হয়েছে!");
-            await db.customers.add({ nidNumber: nid, fullName: name, timestamp: new Date().toISOString() });
-            form.reset();
-            renderAllCards();
-        });
+        // Dragging Logic
+        canvas.addEventListener('mousedown', (e) => {
+            if (imageDataObjects.length === 0) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
 
-        searchBtn.addEventListener('click', async () => {
-            const q = searchNidInput.value.trim();
-            const res = await db.customers.get(q);
-            if(res) {
-                searchData = res;
-                document.getElementById('resName').innerText = res.fullName || "নামহীন";
-                document.getElementById('resNid').innerText = "NID: " + res.nidNumber;
-                searchResult.classList.remove('hidden');
+            if (appMode === 'single') {
+                selectedIdx = 0;
             } else {
-                alert("তথ্য পাওয়া যায়নি।");
-                searchResult.classList.add('hidden');
+                selectedIdx = imageDataObjects.findIndex(obj => 
+                    obj.hitArea && mouseX >= obj.hitArea.x && mouseX <= obj.hitArea.x + obj.hitArea.w &&
+                    mouseY >= obj.hitArea.y && mouseY <= obj.hitArea.y + obj.hitArea.h
+                );
+            }
+
+            if (selectedIdx !== -1) {
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
             }
         });
 
-        downloadSingleBtn.addEventListener('click', () => {
-            if(!searchData) return;
-            printSection.innerHTML = getCardHTML(searchData);
-            printSection.classList.remove('hidden');
-            window.print();
-            printSection.classList.add('hidden');
-            printSection.innerHTML = "";
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging || selectedIdx === -1) return;
+
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+
+            // Adjust movement sensitivity based on zoom/preview size
+            const rect = canvas.getBoundingClientRect();
+            const moveScale = 1280 / rect.width;
+
+            imageDataObjects[selectedIdx].xOffset += dx * moveScale;
+            imageDataObjects[selectedIdx].yOffset += dy * moveScale;
+
+            startX = e.clientX;
+            startY = e.clientY;
+
+            renderCanvas();
         });
 
-        printAllBtn.addEventListener('click', async () => {
-            const customers = await db.customers.toArray();
-            if (customers.length === 0) return alert("প্রিন্ট করার জন্য কোনো কার্ড নেই!");
-            
-            printSection.innerHTML = customers.map(c => getCardHTML(c)).join('');
-            printSection.classList.remove('hidden');
-            window.print();
-            printSection.classList.add('hidden');
-            printSection.innerHTML = "";
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            selectedIdx = -1;
         });
 
-        exportExcelBtn.addEventListener('click', async () => {
-            const data = await db.customers.toArray();
-            if (data.length === 0) return alert("কোনো ডাটা নেই।");
-            const ws = XLSX.utils.json_to_sheet(data.map(i => ({ "এনআইডি": i.nidNumber, "নাম": i.fullName || "N/A", "সময়": new Date(i.timestamp).toLocaleString() })));
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Records");
-            XLSX.writeFile(wb, "Fuel_Database.xlsx");
+        // Other Listeners
+        btnFit.addEventListener('click', () => { fitMode = 'contain'; renderCanvas(); });
+        btnCover.addEventListener('click', () => { fitMode = 'cover'; renderCanvas(); });
+        gapSlider.addEventListener('input', (e) => { document.getElementById('gapValue').textContent = e.target.value + 'px'; renderCanvas(); });
+        bgColorPicker.addEventListener('input', (e) => { document.getElementById('colorHex').textContent = e.target.value; renderCanvas(); });
+        resolutionSelect.addEventListener('change', renderCanvas);
+        
+        qualitySlider.addEventListener('input', (e) => { 
+            document.getElementById('qualityValue').textContent = e.target.value + '%'; 
+            updateSizeEstimate(); // Update size info as slider moves
         });
 
-        deleteByIdBtn.addEventListener('click', async () => {
-            const id = prompt("মুছতে ইচ্ছুক এনআইডি নম্বরটি দিন:");
-            if (!id) return;
-            if (await db.customers.get(id)) {
-                if (confirm("আপনি কি নিশ্চিত?")) {
-                    await db.customers.delete(id);
-                    renderAllCards();
-                    searchResult.classList.add('hidden');
-                }
-            } else alert("এনআইডি পাওয়া যায়নি।");
+        downloadBtn.addEventListener('click', () => {
+            const quality = parseInt(qualitySlider.value) / 100;
+            const link = document.createElement('a');
+            link.download = `photocard_${Date.now()}.jpg`;
+            link.href = canvas.toDataURL('image/jpeg', quality);
+            link.click();
         });
 
-        deleteAllBtn.addEventListener('click', async () => {
-            const total = await db.customers.count();
-            if (total === 0) return alert("মুছার মতো কোনো ডাটা নেই!");
-
-            const captchaCode = Math.floor(1000 + Math.random() * 9000).toString();
-            const userInput = prompt(`সতর্কবার্তা: আপনি কি নিশ্চিতভাবে সব ডাটা মুছতে চান? \nসব ডাটা মুছতে নিচের ক্যাপচা কোডটি লিখুন: ${captchaCode}`);
-            
-            if (userInput === null) return;
-
-            if (userInput === captchaCode) {
-                if (confirm(`আপনি ${total}টি ডাটা মুছতে যাচ্ছেন। এটি আর ফিরিয়ে আনা যাবে না। আপনি কি নিশ্চিত?`)) {
-                    await db.customers.clear();
-                    alert("সমস্ত ডাটা সফলভাবে মুছে ফেলা হয়েছে।");
-                    renderAllCards();
-                    searchResult.classList.add('hidden');
-                }
-            } else {
-                alert("ভুল ক্যাপচা কোড! ডাটা ডিলিট করা হয়নি।");
-            }
-        });
-
-        renderAllCards();
     </script>
 </body>
 </html>
