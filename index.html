@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Image Formatting | ফটোকার্ড ফরমেটিং </title>
+    <title>ফটোকার্ড জেনারেটর</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome -->
@@ -41,6 +41,9 @@
             border-color: #3b82f6;
             background-color: #eff6ff;
         }
+        input[type="range"] {
+            height: 6px;
+        }
     </style>
 </head>
 <body class="text-gray-800 antialiased min-h-screen flex flex-col items-center py-10 px-4">
@@ -48,81 +51,106 @@
     <div class="max-w-6xl w-full bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row">
         
         <!-- Left Side: Controls -->
-        <div class="w-full md:w-1/3 bg-gray-50 p-6 border-r border-gray-200 flex flex-col gap-6 overflow-y-auto max-h-[90vh]">
+        <div class="w-full md:w-1/3 bg-gray-50 p-6 border-r border-gray-200 flex flex-col gap-5 overflow-y-auto max-h-[90vh]">
             <div>
-                <h1 class="text-2xl font-bold text-gray-900 mb-1"><i class="fa-solid fa-image text-blue-500 mr-2"></i>ফটোকার্ড জেনারেটর</h1>
-                <p class="text-sm text-gray-500">ছবি সাজান এবং ড্র্যাগ করে পজিশন ঠিক করুন</p>
+                <h1 class="text-2xl font-bold text-gray-900 mb-1"><i class="fa-solid fa-wand-magic-sparkles text-blue-500 mr-2"></i>ফটোকার্ড জেনারেটর</h1>
+                <p class="text-sm text-gray-500">ব্রাইটনেস ও কন্ট্রাস্ট দিয়ে ছবির মান বাড়ান</p>
             </div>
 
             <!-- Mode Selection -->
             <div>
                 <div class="flex bg-gray-200 rounded-lg p-1">
-                    <button id="modeSingleBtn" class="flex-1 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm text-gray-900 transition-colors">সিঙ্গেল ছবি</button>
-                    <button id="modeCollageBtn" class="flex-1 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-900 transition-colors">কোলাজ (একাধিক)</button>
+                    <button id="modeSingleBtn" class="flex-1 py-1.5 text-xs font-bold rounded-md bg-white shadow-sm text-gray-900 transition-colors">সিঙ্গেল ছবি</button>
+                    <button id="modeCollageBtn" class="flex-1 py-1.5 text-xs font-bold rounded-md text-gray-500 hover:text-gray-900 transition-colors">কোলাজ (একাধিক)</button>
                 </div>
             </div>
 
             <!-- Upload Section -->
             <div>
-                <label for="imageUpload" class="custom-file-upload flex flex-col items-center justify-center w-full h-32 rounded-lg cursor-pointer bg-white">
-                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-400 mb-2"></i>
-                    <span id="uploadTextTitle" class="text-sm font-medium text-gray-600">ছবি আপলোড করুন</span>
-                    <span id="uploadTextSub" class="text-xs text-gray-400 mt-1">যেকোনো সাইজের (JPG, PNG)</span>
+                <label for="imageUpload" class="custom-file-upload flex flex-col items-center justify-center w-full h-28 rounded-lg cursor-pointer bg-white">
+                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-gray-400 mb-2"></i>
+                    <span id="uploadTextTitle" class="text-xs font-bold text-gray-600">ছবি আপলোড করুন</span>
                     <input type="file" id="imageUpload" accept="image/*" multiple class="hidden">
                 </label>
             </div>
 
+            <!-- Image Enhancement Section -->
+            <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 flex flex-col gap-4">
+                <h3 class="text-sm font-bold text-blue-800 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders"></i> এ্যাডজাস্টমেন্ট
+                </h3>
+                
+                <!-- Brightness -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1 flex justify-between">
+                        <span>ব্রাইটনেস (Brightness)</span>
+                        <span id="brightnessValue" class="text-blue-600 font-bold">100%</span>
+                    </label>
+                    <input type="range" id="brightnessSlider" min="0" max="200" value="100" class="w-full bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                </div>
+
+                <!-- Contrast -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1 flex justify-between">
+                        <span>কন্ট্রাস্ট (Contrast)</span>
+                        <span id="contrastValue" class="text-blue-600 font-bold">100%</span>
+                    </label>
+                    <input type="range" id="contrastSlider" min="0" max="200" value="100" class="w-full bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                </div>
+                
+                <button id="resetAdjustBtn" class="text-[10px] text-blue-600 hover:underline text-left">রিসেট করুন</button>
+            </div>
+
             <!-- Settings Section -->
             <div class="flex flex-col gap-4">
-                
                 <div id="fitModeContainer">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">ফিটিং স্টাইল</label>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">ফিটিং স্টাইল</label>
                     <div class="flex bg-gray-200 rounded-lg p-1">
-                        <button id="btnFit" class="flex-1 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm text-gray-900 transition-colors">সম্পূর্ণ ফিট</button>
-                        <button id="btnCover" class="flex-1 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-900 transition-colors">কভার (ভরাট)</button>
+                        <button id="btnFit" class="flex-1 py-1.5 text-xs font-medium rounded-md bg-white shadow-sm text-gray-900 transition-colors">সম্পূর্ণ ফিট</button>
+                        <button id="btnCover" class="flex-1 py-1.5 text-xs font-medium rounded-md text-gray-500 hover:text-gray-900 transition-colors">কভার (ভরাট)</button>
                     </div>
                 </div>
 
                 <div id="collageGapContainer" style="display: none;">
-                    <label class="block text-sm font-medium text-gray-700 mb-1 flex justify-between">
+                    <label class="block text-xs font-medium text-gray-700 mb-1 flex justify-between">
                         <span>ছবির মাঝে ফাঁকা (Gap)</span>
                         <span id="gapValue">15px</span>
                     </label>
-                    <input type="range" id="gapSlider" min="0" max="50" value="15" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    <input type="range" id="gapSlider" min="0" max="50" value="15" class="w-full bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
                 </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">ব্যাকগ্রাউন্ড/বর্ডার কালার</label>
-                    <div class="flex items-center gap-2">
-                        <input type="color" id="bgColorPicker" value="#ffffff" class="h-8 w-8 rounded cursor-pointer border-0 p-0">
-                        <span class="text-sm text-gray-600" id="colorHex">#ffffff</span>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">ব্যাকগ্রাউন্ড</label>
+                        <div class="flex items-center gap-2 bg-white p-1 rounded border">
+                            <input type="color" id="bgColorPicker" value="#ffffff" class="h-6 w-6 rounded cursor-pointer border-0 p-0">
+                            <span class="text-[10px] text-gray-600 font-mono" id="colorHex">#ffffff</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">রেজুলেশন</label>
+                        <select id="resolutionSelect" class="block w-full rounded border-gray-300 text-[10px] p-1.5 border bg-white">
+                            <option value="1280x720" selected>1280x720</option>
+                            <option value="1920x1080">1920x1080</option>
+                            <option value="2560x1440">2560x1440</option>
+                        </select>
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">রেজুলেশন (১৬:৯)</label>
-                    <select id="resolutionSelect" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2 border bg-white">
-                        <option value="1280x720" selected>Standard (1280 x 720)</option>
-                        <option value="1920x1080">Full HD (1920 x 1080)</option>
-                        <option value="2560x1440">2K (2560 x 1440)</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1 flex justify-between">
+                    <label class="block text-xs font-medium text-gray-700 mb-1 flex justify-between">
                         <span>JPG কোয়ালিটি</span>
                         <span id="qualityValue">90%</span>
                     </label>
-                    <input type="range" id="qualitySlider" min="10" max="100" value="90" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
-                    <div id="fileSizeInfo" class="mt-1 text-right text-xs font-semibold text-blue-600">আনুমানিক সাইজ: 0 KB</div>
+                    <input type="range" id="qualitySlider" min="10" max="100" value="90" class="w-full bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    <div id="fileSizeInfo" class="mt-1 text-right text-[10px] font-bold text-blue-600">সাইজ: 0 KB</div>
                 </div>
             </div>
 
             <div class="mt-auto pt-4 border-t border-gray-200">
-                <button id="downloadBtn" disabled class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                <button id="downloadBtn" disabled class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:bg-gray-300 disabled:cursor-not-allowed">
                     <i class="fa-solid fa-download"></i> ডাউনলোড করুন (JPG)
                 </button>
-                <p class="text-[10px] text-center text-gray-400 mt-2">টিপস: ছবির ওপর মাউস দিয়ে ড্র্যাগ করে পজিশন ঠিক করুন</p>
             </div>
         </div>
 
@@ -133,7 +161,7 @@
                 <canvas id="previewCanvas"></canvas>
                 <div id="emptyState" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 pointer-events-none">
                     <i class="fa-regular fa-image text-5xl mb-3 opacity-50"></i>
-                    <p id="emptyStateText" class="text-sm font-medium">প্রিভিউ দেখতে ছবি আপলোড করুন</p>
+                    <p id="emptyStateText" class="text-sm font-medium text-center">শুরু করতে ছবি আপলোড করুন<br><span class="text-xs font-normal">ড্র্যাগ করে পজিশন ঠিক করুন</span></p>
                 </div>
             </div>
         </div>
@@ -155,8 +183,15 @@
         const resolutionSelect = document.getElementById('resolutionSelect');
         const qualitySlider = document.getElementById('qualitySlider');
         const fileSizeInfo = document.getElementById('fileSizeInfo');
+        
+        // Adjustment Sliders
+        const brightnessSlider = document.getElementById('brightnessSlider');
+        const contrastSlider = document.getElementById('contrastSlider');
+        const brightnessValue = document.getElementById('brightnessValue');
+        const contrastValue = document.getElementById('contrastValue');
+        const resetAdjustBtn = document.getElementById('resetAdjustBtn');
 
-        let imageDataObjects = []; // Stores {img, xOffset, yOffset, cellInfo}
+        let imageDataObjects = [];
         let appMode = 'single';
         let fitMode = 'contain';
         let isDragging = false;
@@ -170,8 +205,8 @@
             appMode = newMode;
             const isSingle = appMode === 'single';
             
-            modeSingleBtn.className = isSingle ? "flex-1 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm text-gray-900" : "flex-1 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-900";
-            modeCollageBtn.className = !isSingle ? "flex-1 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm text-gray-900" : "flex-1 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-900";
+            modeSingleBtn.className = isSingle ? "flex-1 py-1.5 text-xs font-bold rounded-md bg-white shadow-sm text-gray-900" : "flex-1 py-1.5 text-xs font-bold rounded-md text-gray-500 hover:text-gray-900";
+            modeCollageBtn.className = !isSingle ? "flex-1 py-1.5 text-xs font-bold rounded-md bg-white shadow-sm text-gray-900" : "flex-1 py-1.5 text-xs font-bold rounded-md text-gray-500 hover:text-gray-900";
             
             fitModeContainer.style.display = isSingle ? 'block' : 'none';
             collageGapContainer.style.display = !isSingle ? 'block' : 'none';
@@ -200,10 +235,9 @@
                 });
             }));
 
-            // Wrap images with offset metadata
             imageDataObjects = loadedImages.map(img => ({
                 img: img,
-                xOffset: 0, // Manual movement offset
+                xOffset: 0,
                 yOffset: 0
             }));
 
@@ -212,19 +246,13 @@
             renderCanvas();
         });
 
-        // Function to update estimated file size
         function updateSizeEstimate() {
             if (imageDataObjects.length === 0) return;
-            
             const quality = parseInt(qualitySlider.value) / 100;
-            // Generate a small segment to estimate or convert the full canvas to dataURL
-            // dataURL is roughly 1.33x the binary size
             const dataUrl = canvas.toDataURL('image/jpeg', quality);
-            const stringLength = dataUrl.length - 'data:image/jpeg;base64,'.length;
-            const sizeInBytes = Math.floor(stringLength * 0.75);
+            const sizeInBytes = Math.floor((dataUrl.length - 22) * 0.75);
             const sizeInKb = (sizeInBytes / 1024).toFixed(1);
-            
-            fileSizeInfo.textContent = `আনুমানিক সাইজ: ${sizeInKb} KB`;
+            fileSizeInfo.textContent = `সাইজ: ${sizeInKb} KB`;
         }
 
         function renderCanvas() {
@@ -234,13 +262,20 @@
             canvas.width = parseInt(resParts[0]);
             canvas.height = parseInt(resParts[1]);
 
+            // Draw Background
             ctx.fillStyle = bgColorPicker.value;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Apply Global Filters to Canvas
+            // Note: We apply filters during the draw calls to ensure they affect the images
+            const brightness = brightnessSlider.value;
+            const contrast = contrastSlider.value;
+            const filterString = `brightness(${brightness}%) contrast(${contrast}%)`;
 
             const scaleRes = canvas.width / 1280;
 
             if (appMode === 'single') {
-                drawImageToCanvas(imageDataObjects[0], 0, 0, canvas.width, canvas.height, fitMode, true);
+                drawImageToCanvas(imageDataObjects[0], 0, 0, canvas.width, canvas.height, fitMode, true, filterString);
             } else {
                 const n = imageDataObjects.length;
                 let cols = n === 1 ? 1 : (n === 2 ? 2 : (n <= 4 ? 2 : 3));
@@ -255,18 +290,14 @@
                     const row = Math.floor(i / cols);
                     const cx = gap + col * (cellWidth + gap);
                     const cy = gap + row * (cellHeight + gap);
-
-                    // Store hit area for dragging
                     obj.hitArea = { x: cx, y: cy, w: cellWidth, h: cellHeight };
-                    
-                    drawImageToCanvas(obj, cx, cy, cellWidth, cellHeight, 'cover', false);
+                    drawImageToCanvas(obj, cx, cy, cellWidth, cellHeight, 'cover', false, filterString);
                 });
             }
-            // Update size whenever we re-render or change quality
             updateSizeEstimate();
         }
 
-        function drawImageToCanvas(obj, cx, cy, cw, ch, mode, isSingle) {
+        function drawImageToCanvas(obj, cx, cy, cw, ch, mode, isSingle, filter) {
             const img = obj.img;
             let scale;
             if (mode === 'contain') {
@@ -278,11 +309,13 @@
             const dw = img.width * scale;
             const dh = img.height * scale;
             
-            // Base center + manual offsets
             const ox = cx + (cw - dw) / 2 + (obj.xOffset * (canvas.width / 1280));
             const oy = cy + (ch - dh) / 2 + (obj.yOffset * (canvas.width / 1280));
 
             ctx.save();
+            // Apply brightness/contrast filter
+            ctx.filter = filter; 
+            
             if (!isSingle) {
                 ctx.beginPath();
                 ctx.rect(cx, cy, cw, ch);
@@ -295,7 +328,6 @@
         // Dragging Logic
         canvas.addEventListener('mousedown', (e) => {
             if (imageDataObjects.length === 0) return;
-            
             const rect = canvas.getBoundingClientRect();
             const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
             const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
@@ -318,26 +350,34 @@
 
         window.addEventListener('mousemove', (e) => {
             if (!isDragging || selectedIdx === -1) return;
-
             const dx = e.clientX - startX;
             const dy = e.clientY - startY;
-
-            // Adjust movement sensitivity based on zoom/preview size
             const rect = canvas.getBoundingClientRect();
             const moveScale = 1280 / rect.width;
-
             imageDataObjects[selectedIdx].xOffset += dx * moveScale;
             imageDataObjects[selectedIdx].yOffset += dy * moveScale;
-
             startX = e.clientX;
             startY = e.clientY;
-
             renderCanvas();
         });
 
-        window.addEventListener('mouseup', () => {
-            isDragging = false;
-            selectedIdx = -1;
+        window.addEventListener('mouseup', () => { isDragging = false; selectedIdx = -1; });
+
+        // Adjustment Event Listeners
+        brightnessSlider.addEventListener('input', (e) => {
+            brightnessValue.textContent = e.target.value + '%';
+            renderCanvas();
+        });
+        contrastSlider.addEventListener('input', (e) => {
+            contrastValue.textContent = e.target.value + '%';
+            renderCanvas();
+        });
+        resetAdjustBtn.addEventListener('click', () => {
+            brightnessSlider.value = 100;
+            contrastSlider.value = 100;
+            brightnessValue.textContent = '100%';
+            contrastValue.textContent = '100%';
+            renderCanvas();
         });
 
         // Other Listeners
@@ -346,10 +386,9 @@
         gapSlider.addEventListener('input', (e) => { document.getElementById('gapValue').textContent = e.target.value + 'px'; renderCanvas(); });
         bgColorPicker.addEventListener('input', (e) => { document.getElementById('colorHex').textContent = e.target.value; renderCanvas(); });
         resolutionSelect.addEventListener('change', renderCanvas);
-        
         qualitySlider.addEventListener('input', (e) => { 
             document.getElementById('qualityValue').textContent = e.target.value + '%'; 
-            updateSizeEstimate(); // Update size info as slider moves
+            updateSizeEstimate(); 
         });
 
         downloadBtn.addEventListener('click', () => {
